@@ -150,6 +150,15 @@
   .notes h3{margin:0 0 8px;font-size:15px;font-weight:700;color:var(--ink)}
   .notes p{margin:4px 0 0;font-size:15px;line-height:1.7;color:var(--sub)}
   .notes.key-notes{margin-top:16px;padding-top:12px}
+  .ktabs{margin:8px 0 4px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .ktabs .seg button.z{color:var(--mute)}
+  .ktabs .seg button.z .c{color:var(--mute)}
+  .kpanel .kh{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .kpanel .kh a{color:var(--ink);text-decoration:none}
+  .kpanel .kh a:hover{color:var(--hana-text);text-decoration:underline}
+  .kpanel .ks{font-size:13px;font-weight:700;color:var(--hana-text)}
+  .kpanel .kd{font-size:15px;line-height:1.6;color:var(--body-2)}
+  .kpanel .empty{margin:16px 0 0;padding:16px 0;border-top:1px solid var(--hair);color:var(--sub);font-size:15px}
   .sec-tbl{width:100%;border-collapse:collapse;font-size:15px;color:var(--body)}
   .sec-tbl caption{text-align:left;font-size:15px;font-weight:700;color:var(--hana-text);padding:0 0 8px}
   .sec-tbl th,.sec-tbl td{padding:9px 12px;border-bottom:1px solid var(--hair);text-align:left;font-weight:400}
@@ -814,10 +823,27 @@ fetch('data/meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => {
     markJump();
   }
 
-  // '업권별 사고 요약(…): 금융 1건(○○) · 제조 0건' 형식의 참고 줄은 표로, 나머지는 문단으로
-  function noteHtml(n){
-    const m = /^(업권별 사고 요약[^:]*):\s*(.+)$/.exec(n);
+  // '업권별 사고 요약(…): 금융 1건(○○) · 제조 0건' 줄 읽기. 괄호 안 기업은 쉼표로 여러 곳
+  function parseSectors(n){
+    const m = /^(업권별 사고 요약[^:]*):\s*(.+)$/.exec(n || '');
     const rows = m ? m[2].split(/\s+·\s+/).map(s => /^(.+?)\s+(\d+)건(?:\((.*)\))?$/.exec(s.trim())).filter(Boolean) : [];
+    return {m, rows};
+  }
+  // 업권 탭: 기사 org 또는 제목에 괄호 안 기업명이 있으면 그 업권 기사
+  function sectorTabs(is){
+    const note = (is.notes || []).find(n => parseSectors(n).rows.length);
+    if (!note) return [];
+    const all = is.sections.flatMap(sec => sec.items.map((it, i) => ({it, sec, i})));
+    return parseSectors(note).rows.map(r => {
+      const names = (r[3] || '').split(/\s*,\s*/).map(x => x.trim()).filter(Boolean);
+      const hits = all.filter(({it}) => names.some(nm => it.org === nm || (it.org && nm.includes(it.org)) || it.headline.includes(nm)));
+      return {name: r[1], count: Number(r[2]), hits};
+    });
+  }
+
+  // 참고 줄 중 업권별 사고 요약은 표로, 나머지는 문단으로
+  function noteHtml(n){
+    const {m, rows} = parseSectors(n);
     if (!m || !rows.length) return `<p>${esc(n)}</p>`;
     const total = rows.reduce((a, r) => a + Number(r[2]), 0);
     return `<table class="sec-tbl"><caption>${esc(m[1])}</caption>
@@ -827,20 +853,34 @@ fetch('data/meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => {
   }
 
   function renderIssue(is){
-    const items = (sec) => sec.items.length ? sec.items.map(it => `
-      <article class="item${it.points.length > 1 ? ' fold' : ''}">
+    const items = (sec) => sec.items.length ? sec.items.map((it, ix) => `
+      <article class="item${it.points.length > 1 ? ' fold' : ''}" id="it-${esc(sec.id)}-${ix}">
         <div class="it-h${picOf(it) ? ' im' : ''}"><h4><a href="${esc(it.sources[0].url)}">${esc(it.headline)}</a></h4>${picOf(it) ? `<a class="thumb" href="${esc(it.sources[0].url)}" tabindex="-1" aria-hidden="true"><img src="${esc(picOf(it))}" alt="" width="120" height="80" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>` : ''}</div>
         <dl class="pts">${it.points.map((p, i) => `<div${i ? ' class="x"' : ''}><dt>${esc(p.label)}</dt><dd>${hlText(p)}</dd></div>`).join('')}</dl>
         ${it.points.length > 1 ? `<button type="button" class="more-b" aria-expanded="false" data-l="${esc(it.points.slice(1).map(p => p.label).join('·'))} 보기">${esc(it.points.slice(1).map(p => p.label).join('·'))} 보기</button>` : ''}
         <p class="src">출처: ${it.sources.map(s => `<a href="${esc(s.url)}">${esc(s.outlet)}</a>(${esc(srcDate(s.published_at))})`).join(', ')}</p>
       </article>`).join('') : `<p class="empty">${esc(sec.empty_note || '해당 기간 중 관련 보도 없음')}</p>`;
 
+    const kt = sectorTabs(is);
     $('head').innerHTML = `
       <div class="issue-head"><h2 class="num">${esc(dateLabel(is.issue_date))}</h2><span>${esc(label(is))}</span><button type="button" class="prev" data-to="arch-m">지난 호</button></div>
       <section class="key" aria-labelledby="h-key">
         <h3 id="h-key">주요 소식</h3>
-        <ol>${is.key_points.map((k, i) => `<li><span class="n num" aria-hidden="true">${i + 1}</span><p>${esc(k)}</p></li>`).join('')}</ol>
-        ${(is.notes || []).length ? `<div class="notes key-notes">${is.notes.map(noteHtml).join('')}</div>` : ''}
+        ${kt.length ? `<div class="ktabs"><div class="seg" role="tablist" aria-label="업권 구분">
+          <button type="button" role="tab" id="kt-all" aria-controls="kp-all" aria-selected="true" data-k="all">전체</button>
+          ${kt.map((t, j) => `<button type="button" role="tab" id="kt-${j}" aria-controls="kp-${j}" aria-selected="false" tabindex="-1" data-k="${j}"${t.hits.length ? '' : ' class="z"'}>${esc(t.name)}<span class="c num">${t.hits.length}건</span></button>`).join('')}
+        </div></div>` : ''}
+        <div class="kpanel" role="${kt.length ? 'tabpanel' : 'none'}" id="kp-all"${kt.length ? ' aria-labelledby="kt-all"' : ''}>
+          <ol>${is.key_points.map((k, i) => `<li><span class="n num" aria-hidden="true">${i + 1}</span><p>${esc(k)}</p></li>`).join('')}</ol>
+          ${(is.notes || []).length ? `<div class="notes key-notes">${is.notes.map(noteHtml).join('')}</div>` : ''}
+        </div>
+        ${kt.map((t, j) => `<div class="kpanel" role="tabpanel" id="kp-${j}" aria-labelledby="kt-${j}" hidden>
+          ${t.hits.length ? `<ol>${t.hits.map(({it, sec, i}, n) => `<li><span class="n num" aria-hidden="true">${n + 1}</span><div class="kh">
+            <p><a href="#it-${esc(sec.id)}-${i}" class="kj" data-sec="${esc(sec.id)}">${esc(it.headline)}</a></p>
+            <span class="ks">${esc(sec.title)}${it.org ? ` · ${esc(it.org)}` : ''}</span>
+            ${(it.points.find(p => p.label === '주요 내용') || it.points[0]) ? `<span class="kd">${esc((it.points.find(p => p.label === '주요 내용') || it.points[0]).text)}</span>` : ''}
+          </div></li>`).join('')}</ol>` : `<p class="empty">이번 호에 ${esc(t.name)} 업권 사고 보도 없음</p>`}
+        </div>`).join('')}
       </section>`;
 
     const first = (is.sections.find(sec => sec.items.length) || is.sections[0] || {}).id;
@@ -870,6 +910,25 @@ fetch('data/meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => {
         selectTab(n.dataset.tab); n.focus();
       });
     });
+    // 주요 소식 업권 탭
+    const ktabs = [...$('head').querySelectorAll('.ktabs [role="tab"]')];
+    const pickK = (k) => {
+      ktabs.forEach(t => { const on = t.dataset.k === k; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; });
+      $('head').querySelectorAll('.kpanel').forEach(p => { p.hidden = p.id !== `kp-${k}`; });
+    };
+    ktabs.forEach((t, i) => {
+      t.addEventListener('click', () => pickK(t.dataset.k));
+      t.addEventListener('keydown', (e) => {
+        const k = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (!k) return;
+        e.preventDefault(); const n = ktabs[(i + k + ktabs.length) % ktabs.length]; pickK(n.dataset.k); n.focus();
+      });
+    });
+    // 업권 탭의 기사 제목 → 아래 본문 탭을 열고 그 기사로 이동
+    $('head').querySelectorAll('.kj').forEach(a => a.addEventListener('click', (e) => {
+      e.preventDefault(); selectTab(a.dataset.sec);
+      const el = document.getElementById(a.getAttribute('href').slice(1));
+      if (el) { el.scrollIntoView({behavior: reduce.matches ? 'auto' : 'smooth', block: 'start'}); el.classList.add('open'); const b = el.querySelector('.more-b'); if (b) { b.setAttribute('aria-expanded', true); b.textContent = '접기'; } }
+    }));
     // 사진을 못 불러오면 칸을 지우고 제목을 넓게
     $('issue').querySelectorAll('.thumb img').forEach(im => im.addEventListener('error', () => { const h = im.closest('.it-h'); im.closest('.thumb').remove(); h.classList.remove('im'); }));
     $('issue').querySelectorAll('.more-b').forEach(b => b.addEventListener('click', () => {
