@@ -872,7 +872,7 @@ fetch('data/meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => {
         </div></div>` : ''}
         <div class="kpanel" role="${kt.length ? 'tabpanel' : 'none'}" id="kp-all"${kt.length ? ' aria-labelledby="kt-all"' : ''}>
           <ol>${is.key_points.map((k, i) => `<li><span class="n num" aria-hidden="true">${i + 1}</span><p>${esc(k)}</p></li>`).join('')}</ol>
-          ${(is.notes || []).length ? `<div class="notes key-notes">${is.notes.map(noteHtml).join('')}</div>` : ''}
+          ${(is.notes || []).filter(n => !parseSectors(n).rows.length).length ? `<div class="notes key-notes">${is.notes.filter(n => !parseSectors(n).rows.length).map(n => `<p>${esc(n)}</p>`).join('')}</div>` : ''}
         </div>
         ${kt.map((t, j) => `<div class="kpanel" role="tabpanel" id="kp-${j}" aria-labelledby="kt-${j}" hidden>
           ${t.hits.length ? `<ol>${t.hits.map(({it, sec, i}, n) => `<li><span class="n num" aria-hidden="true">${n + 1}</span><div class="kh">
