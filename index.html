@@ -150,6 +150,16 @@
   .notes h3{margin:0 0 8px;font-size:15px;font-weight:700;color:var(--ink)}
   .notes p{margin:4px 0 0;font-size:15px;line-height:1.7;color:var(--sub)}
   .notes.key-notes{margin-top:16px;padding-top:12px}
+  .sec-tbl{width:100%;border-collapse:collapse;font-size:15px;color:var(--body)}
+  .sec-tbl caption{text-align:left;font-size:15px;font-weight:700;color:var(--hana-text);padding:0 0 8px}
+  .sec-tbl th,.sec-tbl td{padding:9px 12px;border-bottom:1px solid var(--hair);text-align:left;font-weight:400}
+  .sec-tbl thead th{background:var(--hana-tint);color:var(--g-800);font-weight:700;border-bottom:1px solid var(--g-300)}
+  .sec-tbl tbody th{font-weight:700;color:var(--ink);white-space:nowrap}
+  .sec-tbl .c{text-align:center;white-space:nowrap}
+  .sec-tbl tbody td.c{color:var(--hana-text);font-weight:700}
+  .sec-tbl tr.z th,.sec-tbl tr.z td,.sec-tbl tr.z td.c{color:var(--mute);font-weight:400}
+  .sec-tbl tfoot th,.sec-tbl tfoot td{font-weight:700;color:var(--ink);border-top:2px solid var(--hana);border-bottom:0}
+  @media (max-width:560px){.sec-tbl{font-size:14px}.sec-tbl th,.sec-tbl td{padding:8px 6px}}
 
   footer{border-top:1px solid var(--rule)}
   footer .wrap{padding-top:28px;padding-bottom:40px;font-size:13px;line-height:1.8;color:var(--sub)}
@@ -804,6 +814,18 @@ fetch('data/meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => {
     markJump();
   }
 
+  // '업권별 사고 요약(…): 금융 1건(○○) · 제조 0건' 형식의 참고 줄은 표로, 나머지는 문단으로
+  function noteHtml(n){
+    const m = /^(업권별 사고 요약[^:]*):\s*(.+)$/.exec(n);
+    const rows = m ? m[2].split(/\s+·\s+/).map(s => /^(.+?)\s+(\d+)건(?:\((.*)\))?$/.exec(s.trim())).filter(Boolean) : [];
+    if (!m || !rows.length) return `<p>${esc(n)}</p>`;
+    const total = rows.reduce((a, r) => a + Number(r[2]), 0);
+    return `<table class="sec-tbl"><caption>${esc(m[1])}</caption>
+      <thead><tr><th scope="col">업권</th><th scope="col" class="c">건수</th><th scope="col">기업·기관</th></tr></thead>
+      <tbody>${rows.map(r => `<tr${r[2] === '0' ? ' class="z"' : ''}><th scope="row">${esc(r[1])}</th><td class="c num">${esc(r[2])}건</td><td>${esc(r[3] || '－')}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><th scope="row">합계</th><td class="c num">${total}건</td><td></td></tr></tfoot></table>`;
+  }
+
   function renderIssue(is){
     const items = (sec) => sec.items.length ? sec.items.map(it => `
       <article class="item${it.points.length > 1 ? ' fold' : ''}">
@@ -818,7 +840,7 @@ fetch('data/meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => {
       <section class="key" aria-labelledby="h-key">
         <h3 id="h-key">주요 소식</h3>
         <ol>${is.key_points.map((k, i) => `<li><span class="n num" aria-hidden="true">${i + 1}</span><p>${esc(k)}</p></li>`).join('')}</ol>
-        ${(is.notes || []).length ? `<div class="notes key-notes">${is.notes.map(n => `<p>${esc(n)}</p>`).join('')}</div>` : ''}
+        ${(is.notes || []).length ? `<div class="notes key-notes">${is.notes.map(noteHtml).join('')}</div>` : ''}
       </section>`;
 
     const first = (is.sections.find(sec => sec.items.length) || is.sections[0] || {}).id;
