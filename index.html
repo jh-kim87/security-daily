@@ -149,6 +149,7 @@
   .notes{margin-top:56px;padding-top:20px;border-top:1px solid var(--rule)}
   .notes h3{margin:0 0 8px;font-size:15px;font-weight:700;color:var(--ink)}
   .notes p{margin:4px 0 0;font-size:15px;line-height:1.7;color:var(--sub)}
+  .notes.key-notes{margin-top:16px;padding-top:12px}
 
   footer{border-top:1px solid var(--rule)}
   footer .wrap{padding-top:28px;padding-bottom:40px;font-size:13px;line-height:1.8;color:var(--sub)}
@@ -817,6 +818,7 @@ fetch('data/meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => {
       <section class="key" aria-labelledby="h-key">
         <h3 id="h-key">주요 소식</h3>
         <ol>${is.key_points.map((k, i) => `<li><span class="n num" aria-hidden="true">${i + 1}</span><p>${esc(k)}</p></li>`).join('')}</ol>
+        ${(is.notes || []).length ? `<div class="notes key-notes">${is.notes.map(n => `<p>${esc(n)}</p>`).join('')}</div>` : ''}
       </section>`;
 
     const first = (is.sections.find(sec => sec.items.length) || is.sections[0] || {}).id;
