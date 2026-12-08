@@ -7,7 +7,7 @@
  "team": "하나캐피탈 정보보호팀",
  "news_title": "보안 동향",
  "data_tab": false,
- "telegram": "",
+ "telegram": "hc_security_daily",
  "send_at": "08:00",
  "web_url": "https://jh-kim87.github.io/security-daily",
  "hub_url": ""
