@@ -1,14 +1,14 @@
 {
- "id": "sample",
- "name": "팀 데일리",
- "cover_word": "TEAM",
- "description": "팀 맞춤 뉴스와 주요 지표를 평일 오전 8시에 정리합니다. (템플릿 샘플)",
+ "id": "security-daily",
+ "name": "정보보호팀 Daily Newsletter",
+ "cover_word": "SEC",
+ "description": "개인정보 유출·보안 사고·금융보안 규제 소식을 평일 오전 8시에 정리합니다.",
  "frequency_label": "평일 오전 8시",
- "team": "하나캐피탈",
- "news_title": "주요 동향",
+ "team": "하나캐피탈 정보보호팀",
+ "news_title": "보안 동향",
  "data_tab": false,
  "telegram": "",
  "send_at": "08:00",
- "web_url": "",
+ "web_url": "https://jh-kim87.github.io/security-daily",
  "hub_url": ""
 }
