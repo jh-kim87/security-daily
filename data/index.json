@@ -1,6 +1,12 @@
 {
  "issues": [
   {
+   "date": "2026-12-24",
+   "status": "final",
+   "issue_no": 13,
+   "title": "[정보보호팀 Daily Newsletter] 한국신용카드결제 해킹으로 카드번호 등 유출 외"
+  },
+  {
    "date": "2026-12-23",
    "status": "final",
    "issue_no": 12,
