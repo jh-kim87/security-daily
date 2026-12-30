@@ -1,6 +1,12 @@
 {
  "issues": [
   {
+   "date": "2026-12-31",
+   "status": "final",
+   "issue_no": 17,
+   "title": "[정보보호팀 Daily Newsletter] 노란우산 해킹, 주민번호·상담내역까지 추가 유출 외"
+  },
+  {
    "date": "2026-12-30",
    "status": "final",
    "issue_no": 16,
